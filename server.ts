@@ -741,10 +741,36 @@ Safety rule: If discussing military aviation, restrict strictly to publicly docu
 
   // --- Vite Dev Middleware or Static Production Serving ---
   if (!isProduction) {
+    process.env.DISABLE_HMR = process.env.DISABLE_HMR || 'true';
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: false,
+      },
       appType: 'spa',
+    });
+    app.get('/@vite/client', async (_req, res, next) => {
+      try {
+        const result = await vite.transformRequest('/@vite/client');
+        if (!result?.code) {
+          next();
+          return;
+        }
+        const patched = result.code
+          .replace(
+            /transport\.connect\(createHMRHandler\([^)]*\)\);?/g,
+            '/* HMR disabled in AI Studio preview */'
+          )
+          .replace(
+            /throw new SendBeforeConnectError\("send was called before connect"\);?/g,
+            'return;'
+          );
+        res.type('application/javascript').send(patched);
+      } catch {
+        next();
+      }
     });
     app.use(vite.middlewares);
   } else {

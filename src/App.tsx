@@ -32,6 +32,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeDashboard } from './components/HomeDashboard';
 import { KnowledgeCenter } from './components/KnowledgeCenter';
 import { MemoryCenter } from './components/MemoryCenter';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { ProjectsWorkspace } from './components/ProjectsWorkspace';
 import { ResearchCenter } from './components/ResearchCenter';
 import { SettingsView } from './components/SettingsView';
@@ -363,6 +365,7 @@ function NovaShell() {
         </div>
 
         <div className="flex items-center gap-2">
+          <PWAInstallButton variant="compact" />
           <button
             onClick={() =>
               handleLanguageQuickSwitch(profile?.preferredLanguage === 'Bangla' ? 'Banglish' : 'Bangla')
@@ -562,6 +565,8 @@ function NovaShell() {
               })}
             </div>
 
+            <PWAInstallButton variant="compact" />
+
             <button
               onClick={() => handleSelectTab('settings')}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl nova-panel hover:border-cyan-400/50 text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
@@ -668,6 +673,7 @@ export default function App() {
     <ErrorBoundary>
       <NovaProvider>
         <NovaShell />
+        <OfflineIndicator />
       </NovaProvider>
     </ErrorBoundary>
   );

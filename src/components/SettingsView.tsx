@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, LogOut, ShieldCheck, Trash2, Volume2 } from 'lucide-react';
+import { Check, LogOut, ShieldCheck, Smartphone, Trash2, Volume2 } from 'lucide-react';
 import { useNova } from '../context/NovaContext';
 import { playSweetWavBase64, SweetWavController } from '../lib/audioUtils';
 import { CompanionTone, NovaLanguage } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export function SettingsView() {
   const { profile, updateProfileSection, signOut, deleteAllUserData } = useNova();
@@ -250,6 +251,18 @@ export function SettingsView() {
         >
           Save Scheduler Settings
         </button>
+      </section>
+
+      {/* Mobile App & Android APK Guide */}
+      <section className="nova-panel rounded-2xl p-6 space-y-4">
+        <div className="flex items-center gap-2 text-white">
+          <Smartphone className="w-5 h-5 text-violet-400" />
+          <h2 className="text-base font-semibold">Phone App &amp; Android APK Install</h2>
+        </div>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          Install Alisha Nur directly on your Android or iPhone home screen as a full-screen app with offline UI caching (no Google Cloud billing required), or view the 2-step guide to package a standalone <code className="text-sky-300">.apk</code> file.
+        </p>
+        <PWAInstallButton variant="card" />
       </section>
 
       {/* Account & Data Privacy */}
