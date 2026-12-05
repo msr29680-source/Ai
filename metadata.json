@@ -1,0 +1,6 @@
+{
+  "name": "NOVA AI 2.0",
+  "description": "Personal intelligence, emotionally expressive female AI companion, long-term semantic memory, real-time voice & video avatar, scientific & aviation library, and interactive 3D engineering studio.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

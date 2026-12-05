@@ -1,0 +1,468 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function chatExists(userId, chatId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/chats/$(chatId));
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 300));
+    }
+
+    function isBoundedNumberList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is number);
+    }
+
+    function isBoundedMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'preferredLanguage', 'companionTone',
+        'voiceSpeed', 'voiceName', 'proactiveEnabled', 'proactiveMorning',
+        'proactiveEvening', 'proactiveProjects', 'proactiveStudy',
+        'avatarTheme', 'avatarOutfit', 'avatarBackground', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'preferredLanguage', 'companionTone',
+        'voiceSpeed', 'voiceName', 'proactiveEnabled', 'proactiveMorning',
+        'proactiveEvening', 'proactiveProjects', 'proactiveStudy',
+        'avatarTheme', 'avatarOutfit', 'avatarBackground', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid == userId &&
+      data.uid == request.auth.uid &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+      data.preferredLanguage is string && data.preferredLanguage.size() <= 20 &&
+      data.preferredLanguage in ['Bangla', 'English', 'Banglish', 'Russian'] &&
+      data.companionTone is string && data.companionTone.size() <= 30 &&
+      data.companionTone in ['warm', 'professional', 'playful', 'affectionate'] &&
+      data.voiceSpeed is number && data.voiceSpeed >= 0.5 && data.voiceSpeed <= 2.0 &&
+      data.voiceName is string && data.voiceName.size() >= 1 && data.voiceName.size() <= 40 &&
+      data.proactiveEnabled is bool &&
+      data.proactiveMorning is bool &&
+      data.proactiveEvening is bool &&
+      data.proactiveProjects is bool &&
+      data.proactiveStudy is bool &&
+      data.avatarTheme is string && data.avatarTheme.size() >= 1 && data.avatarTheme.size() <= 40 &&
+      data.avatarOutfit is string && data.avatarOutfit.size() >= 1 && data.avatarOutfit.size() <= 40 &&
+      data.avatarBackground is string && data.avatarBackground.size() >= 1 && data.avatarBackground.size() <= 40 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMemoryItem(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'category', 'title', 'content', 'tags', 'embedding',
+        'connectedMemoryIds', 'importance', 'approved', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'category', 'title', 'content', 'tags', 'embedding',
+        'connectedMemoryIds', 'importance', 'approved', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+      data.category in [
+        'Personal profile', 'Education', 'Daily routine', 'Interests',
+        'Personal projects', 'Technology', 'Science', 'Military aviation knowledge',
+        'Engineering knowledge', 'Conversation preferences', 'Important discussions',
+        'Learning progress', 'Goals and plans', 'AI relationship preferences'
+      ] &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+      isBoundedStringList(data.tags, 10) &&
+      isBoundedNumberList(data.embedding, 768) &&
+      isBoundedStringList(data.connectedMemoryIds, 10) &&
+      data.importance is int && data.importance >= 1 && data.importance <= 5 &&
+      data.approved is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidChatThread(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'mode', 'language', 'lastMessagePreview',
+        'messageCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'title', 'mode', 'language', 'lastMessagePreview',
+        'messageCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.mode is string && data.mode.size() <= 30 &&
+      data.mode in ['companion', 'assistant', 'science', 'aviation', 'engineering'] &&
+      data.language is string && data.language.size() <= 20 &&
+      data.language in ['Bangla', 'English', 'Banglish', 'Russian'] &&
+      data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+      data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId, chatId) {
+      return data.keys().hasAll([
+        'ownerId', 'chatId', 'role', 'content', 'emotion', 'referencedMemoryIds', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'chatId', 'role', 'content', 'emotion', 'referencedMemoryIds', 'createdAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.chatId == chatId &&
+      isValidId(data.chatId) &&
+      data.role is string && data.role.size() <= 20 && data.role in ['user', 'assistant'] &&
+      data.content is string && data.content.size() >= 1 && data.content.size() <= 12000 &&
+      data.emotion is string && data.emotion.size() <= 40 &&
+      isBoundedStringList(data.referencedMemoryIds, 10) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidCallRecord(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'callType', 'durationSeconds', 'language',
+        'transcriptSummary', 'transcriptLines', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'callType', 'durationSeconds', 'language',
+        'transcriptSummary', 'transcriptLines', 'createdAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.callType is string && data.callType.size() <= 16 && data.callType in ['voice', 'video'] &&
+      data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+      data.language is string && data.language.size() <= 20 &&
+      data.transcriptSummary is string && data.transcriptSummary.size() <= 2000 &&
+      isBoundedStringList(data.transcriptLines, 50) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidUserProject(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'description', 'category', 'status',
+        'progress', 'nextStep', 'tasks', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'title', 'description', 'category', 'status',
+        'progress', 'nextStep', 'tasks', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.description is string && data.description.size() <= 2000 &&
+      data.category is string && data.category.size() <= 40 &&
+      data.category in ['Engineering', 'Study', 'Software', 'Research', 'Personal'] &&
+      data.status is string && data.status.size() <= 20 &&
+      data.status in ['active', 'paused', 'completed'] &&
+      data.progress is int && data.progress >= 0 && data.progress <= 100 &&
+      data.nextStep is string && data.nextStep.size() <= 400 &&
+      isBoundedMapList(data.tasks, 30) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStudioModel(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'category', 'isTemplate', 'description',
+        'components', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'name', 'category', 'isTemplate', 'description',
+        'components', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+      data.category is string && data.category.size() <= 30 &&
+      data.category in ['aircraft', 'mechanical', 'fictional_display', 'general'] &&
+      data.isTemplate is bool &&
+      data.description is string && data.description.size() <= 1000 &&
+      isBoundedMapList(data.components, 60) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLearningProgress(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'domain', 'subject', 'level', 'completedLessons',
+        'quizScore', 'notes', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'domain', 'subject', 'level', 'completedLessons',
+        'quizScore', 'notes', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.domain is string && data.domain.size() <= 20 && data.domain in ['science', 'aviation'] &&
+      data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+      data.level is string && data.level.size() <= 20 && data.level in ['beginner', 'intermediate', 'advanced'] &&
+      isBoundedStringList(data.completedLessons, 30) &&
+      data.quizScore is int && data.quizScore >= 0 && data.quizScore <= 100 &&
+      data.notes is string && data.notes.size() <= 4000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidResearchReport(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'query', 'summary', 'keyFacts', 'uncertainties', 'sources', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'query', 'summary', 'keyFacts', 'uncertainties', 'sources', 'createdAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.query is string && data.query.size() >= 1 && data.query.size() <= 300 &&
+      data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 6000 &&
+      isBoundedStringList(data.keyFacts, 15) &&
+      isBoundedStringList(data.uncertainties, 10) &&
+      isBoundedMapList(data.sources, 15) &&
+      data.createdAt is timestamp;
+    }
+
+    // --- User Profile (PII isolated strictly to owner) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) &&
+                       isVerifiedOwner(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().createdAt == request.time &&
+                       incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+                       isVerifiedOwner(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt == request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'preferredLanguage', 'companionTone',
+                           'voiceSpeed', 'voiceName', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'proactiveEnabled', 'proactiveMorning', 'proactiveEvening',
+                           'proactiveProjects', 'proactiveStudy', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'avatarTheme', 'avatarOutfit', 'avatarBackground', 'updatedAt'
+                         ])
+                       );
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // --- Long-Term Memories ---
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(memoryId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidMemoryItem(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         incoming().updatedAt == request.time &&
+                         userExists(userId);
+        allow update: if isValidId(userId) && isValidId(memoryId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidMemoryItem(incoming(), userId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt == request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'category', 'title', 'content', 'tags', 'embedding',
+                             'connectedMemoryIds', 'importance', 'approved', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isValidId(userId) && isValidId(memoryId) && isVerifiedOwner(userId);
+      }
+
+      // --- Conversation Threads & Messages ---
+      match /chats/{chatId} {
+        allow get: if isValidId(userId) && isValidId(chatId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(chatId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidChatThread(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         incoming().updatedAt == request.time &&
+                         userExists(userId);
+        allow update: if isValidId(userId) && isValidId(chatId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidChatThread(incoming(), userId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt == request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'mode', 'language', 'lastMessagePreview',
+                             'messageCount', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isValidId(userId) && isValidId(chatId) && isVerifiedOwner(userId);
+
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(chatId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isValidId(userId) && isValidId(chatId) && isValidId(messageId) &&
+                           isVerifiedOwner(userId) &&
+                           isValidChatMessage(incoming(), userId, chatId) &&
+                           incoming().createdAt == request.time &&
+                           chatExists(userId, chatId);
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(chatId) && isValidId(messageId) && isVerifiedOwner(userId);
+        }
+      }
+
+      // --- Voice & Video Call History ---
+      match /calls/{callId} {
+        allow get: if isValidId(userId) && isValidId(callId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(callId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidCallRecord(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         userExists(userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(callId) && isVerifiedOwner(userId);
+      }
+
+      // --- Personal & Engineering Projects ---
+      match /projects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(projectId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidUserProject(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         incoming().updatedAt == request.time &&
+                         userExists(userId);
+        allow update: if isValidId(userId) && isValidId(projectId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidUserProject(incoming(), userId) &&
+                         existing().status != 'completed' &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt == request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'description', 'category', 'status',
+                             'progress', 'nextStep', 'tasks', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isValidId(userId) && isValidId(projectId) && isVerifiedOwner(userId);
+      }
+
+      // --- 3D Studio Models & Custom Templates ---
+      match /studioModels/{modelId} {
+        allow get: if isValidId(userId) && isValidId(modelId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(modelId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidStudioModel(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         incoming().updatedAt == request.time &&
+                         userExists(userId);
+        allow update: if isValidId(userId) && isValidId(modelId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidStudioModel(incoming(), userId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt == request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'category', 'isTemplate', 'description',
+                             'components', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isValidId(userId) && isValidId(modelId) && isVerifiedOwner(userId);
+      }
+
+      // --- Science & Aviation Learning Progress ---
+      match /learningProgress/{topicId} {
+        allow get: if isValidId(userId) && isValidId(topicId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(topicId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidLearningProgress(incoming(), userId) &&
+                         incoming().updatedAt == request.time &&
+                         userExists(userId);
+        allow update: if isValidId(userId) && isValidId(topicId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidLearningProgress(incoming(), userId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().domain == existing().domain &&
+                         incoming().subject == existing().subject &&
+                         incoming().updatedAt == request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'level', 'completedLessons', 'quizScore', 'notes', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isValidId(userId) && isValidId(topicId) && isVerifiedOwner(userId);
+      }
+
+      // --- Web Research Reports ---
+      match /researchReports/{reportId} {
+        allow get: if isValidId(userId) && isValidId(reportId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(reportId) &&
+                         isVerifiedOwner(userId) &&
+                         isValidResearchReport(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         userExists(userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(reportId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

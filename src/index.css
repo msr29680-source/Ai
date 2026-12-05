@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, sans-serif;
+    --font-sans: 'DM Sans', 'Noto Sans Bengali', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #030614;
+    background-image:
+      radial-gradient(ellipse 75% 50% at 55% -5%, rgba(56, 189, 248, 0.14), transparent 70%),
+      radial-gradient(ellipse 60% 45% at 15% 20%, rgba(139, 92, 246, 0.14), transparent 65%),
+      radial-gradient(ellipse 55% 45% at 90% 85%, rgba(59, 130, 246, 0.12), transparent 65%);
+    background-attachment: fixed;
+    color: #F1F5FF;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Holographic NOVA AI 2.0 Cosmic Surfaces */
+.nova-panel {
+  background: linear-gradient(155deg, rgba(12, 18, 44, 0.88) 0%, rgba(6, 10, 26, 0.92) 100%);
+  border: 1px solid rgba(109, 138, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(167, 194, 255, 0.14),
+    0 10px 30px rgba(2, 5, 16, 0.65),
+    0 0 22px rgba(79, 70, 229, 0.08);
+}
+
+.nova-panel-cyan {
+  background: linear-gradient(155deg, rgba(10, 20, 48, 0.88) 0%, rgba(6, 10, 26, 0.92) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(125, 211, 252, 0.16),
+    0 10px 30px rgba(2, 5, 16, 0.65),
+    0 0 22px rgba(56, 189, 248, 0.09);
+}
+
+.nova-tile {
+  background: linear-gradient(160deg, rgba(18, 26, 62, 0.72) 0%, rgba(9, 14, 34, 0.84) 100%);
+  border: 1px solid rgba(114, 137, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(180, 198, 255, 0.1);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms cubic-bezier(0.16, 1, 0.3, 1), background 180ms ease;
+}
+
+.nova-tile:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: linear-gradient(160deg, rgba(28, 39, 88, 0.82) 0%, rgba(13, 20, 48, 0.9) 100%);
+}
+
+.nova-nav-active {
+  background: linear-gradient(95deg, rgba(139, 92, 246, 0.92) 0%, rgba(79, 70, 229, 0.85) 55%, rgba(37, 99, 235, 0.85) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.65);
+  box-shadow:
+    0 0 20px rgba(139, 92, 246, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Custom sleek scrollbars for dark glass workspace */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(6, 10, 26, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.34);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,246 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile, companion preferences, voice/avatar configuration, and proactive notification settings for NOVA AI 2.0.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "preferredLanguage": { "type": "string", "enum": ["Bangla", "English", "Banglish", "Russian"], "maxLength": 20 },
+        "companionTone": { "type": "string", "enum": ["warm", "professional", "playful", "affectionate"], "maxLength": 30 },
+        "voiceSpeed": { "type": "number" },
+        "voiceName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "proactiveEnabled": { "type": "boolean" },
+        "proactiveMorning": { "type": "boolean" },
+        "proactiveEvening": { "type": "boolean" },
+        "proactiveProjects": { "type": "boolean" },
+        "proactiveStudy": { "type": "boolean" },
+        "avatarTheme": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "avatarOutfit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "avatarBackground": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "preferredLanguage",
+        "companionTone",
+        "voiceSpeed",
+        "voiceName",
+        "proactiveEnabled",
+        "proactiveMorning",
+        "proactiveEvening",
+        "proactiveProjects",
+        "proactiveStudy",
+        "avatarTheme",
+        "avatarOutfit",
+        "avatarBackground",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "User-approved long-term memory entry across 14 categories with semantic embedding vector and connected memory links.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Personal profile",
+            "Education",
+            "Daily routine",
+            "Interests",
+            "Personal projects",
+            "Technology",
+            "Science",
+            "Military aviation knowledge",
+            "Engineering knowledge",
+            "Conversation preferences",
+            "Important discussions",
+            "Learning progress",
+            "Goals and plans",
+            "AI relationship preferences"
+          ],
+          "maxLength": 60
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "tags": { "type": "array", "description": "Up to 10 short topic tags" },
+        "embedding": { "type": "array", "description": "Normalized semantic vector embedding (up to 768 dims)" },
+        "connectedMemoryIds": { "type": "array", "description": "Up to 10 related memory IDs" },
+        "importance": { "type": "integer" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "category",
+        "title",
+        "content",
+        "tags",
+        "embedding",
+        "connectedMemoryIds",
+        "importance",
+        "approved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Persistent conversation thread with NOVA across companion, research, science, aviation, or engineering modes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mode": { "type": "string", "enum": ["companion", "assistant", "science", "aviation", "engineering"], "maxLength": 30 },
+        "language": { "type": "string", "enum": ["Bangla", "English", "Banglish", "Russian"], "maxLength": 20 },
+        "lastMessagePreview": { "type": "string", "maxLength": 300 },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "mode", "language", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a ChatThread with referenced memories and optional citations.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"], "maxLength": 20 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 12000 },
+        "emotion": { "type": "string", "maxLength": 40 },
+        "referencedMemoryIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "chatId", "role", "content", "emotion", "referencedMemoryIds", "createdAt"]
+    },
+    "CallRecord": {
+      "title": "CallRecord",
+      "description": "History record and optional transcript from a real-time voice or video call with NOVA.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "callType": { "type": "string", "enum": ["voice", "video"], "maxLength": 16 },
+        "durationSeconds": { "type": "integer" },
+        "language": { "type": "string", "maxLength": 20 },
+        "transcriptSummary": { "type": "string", "maxLength": 2000 },
+        "transcriptLines": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "callType", "durationSeconds", "language", "transcriptSummary", "transcriptLines", "createdAt"]
+    },
+    "UserProject": {
+      "title": "UserProject",
+      "description": "Personal, study, or engineering project tracked with NOVA including tasks and unfinished progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["Engineering", "Study", "Software", "Research", "Personal"], "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "paused", "completed"], "maxLength": 20 },
+        "progress": { "type": "integer" },
+        "nextStep": { "type": "string", "maxLength": 400 },
+        "tasks": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "description", "category", "status", "progress", "nextStep", "tasks", "createdAt", "updatedAt"]
+    },
+    "StudioModel": {
+      "title": "StudioModel",
+      "description": "Saved 3D Engineering Studio assembly or custom reusable template collection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["aircraft", "mechanical", "fictional_display", "general"], "maxLength": 30 },
+        "isTemplate": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "components": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "isTemplate", "description", "components", "createdAt", "updatedAt"]
+    },
+    "LearningProgress": {
+      "title": "LearningProgress",
+      "description": "Saved science or military aviation study progress, quiz scores, and personal study notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "domain": { "type": "string", "enum": ["science", "aviation"], "maxLength": 20 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "level": { "type": "string", "enum": ["beginner", "intermediate", "advanced"], "maxLength": 20 },
+        "completedLessons": { "type": "array" },
+        "quizScore": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "domain", "subject", "level", "completedLessons", "quizScore", "notes", "updatedAt"]
+    },
+    "ResearchReport": {
+      "title": "ResearchReport",
+      "description": "Saved web-grounded research synthesis distinguishing verified facts from uncertainties with source URLs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "query": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "keyFacts": { "type": "array" },
+        "uncertainties": { "type": "array" },
+        "sources": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "query", "summary", "keyFacts", "uncertainties", "sources", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and NOVA companion settings, readable and writable strictly by the owning verified user."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Long-term personal memories with semantic embeddings."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Conversation threads belonging to the user."
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user's conversation thread."
+    },
+    "/users/{userId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallRecord" },
+      "description": "Voice and video call logs and transcripts."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/UserProject" },
+      "description": "User's personal, study, and engineering projects."
+    },
+    "/users/{userId}/studioModels/{modelId}": {
+      "schema": { "$ref": "#/entities/StudioModel" },
+      "description": "Saved 3D Engineering Studio assemblies and custom templates."
+    },
+    "/users/{userId}/learningProgress/{topicId}": {
+      "schema": { "$ref": "#/entities/LearningProgress" },
+      "description": "Science and aviation study progress and saved notes."
+    },
+    "/users/{userId}/researchReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ResearchReport" },
+      "description": "Saved web-grounded research reports with citations."
+    }
+  }
+}
